@@ -440,3 +440,92 @@ export const PERSONAL_YEAR = {
 export const MONTH_WORD = {
   1: 'Start', 2: 'Wait', 3: 'Express', 4: 'Build', 5: 'Change', 6: 'Care', 7: 'Reflect', 8: 'Harvest', 9: 'Release',
 };
+
+// ---------- two-person compatibility ----------
+
+export const COMPAT_LEVEL = {
+  strong: { label: 'Strong match', text: 'The core numbers support each other in most directions. Day-to-day life together tends to feel natural.' },
+  good: { label: 'Good match', text: 'Mostly supportive, with one or two pairings that need attention.' },
+  workable: { label: 'Workable', text: 'A balance of support and friction. It works well when both people know where the friction comes from.' },
+  effort: { label: 'Needs effort', text: 'More friction than ease in the core numbers. Shared goals and clear roles matter a lot here.' },
+  hard: { label: 'Challenging', text: 'The core numbers pull in different directions. Numerology reads this as a relationship that grows through difficulty.' },
+};
+
+export const COMPAT_PAIR = {
+  driver: 'Driver with Driver: day-to-day chemistry',
+  conductor: 'Conductor with Conductor: direction in life',
+  aDriverBConductor: "{a}'s Driver with {b}'s Conductor",
+  bDriverAConductor: "{b}'s Driver with {a}'s Conductor",
+};
+
+// ---------- lucky dates ----------
+
+export const DATE_RATING = {
+  best: { label: 'Best', text: 'Both the day number and the date total are friendly to your Driver.' },
+  good: { label: 'Good', text: 'Mostly supportive for your Driver.' },
+  neutral: { label: 'Neutral', text: 'Neither helps nor hinders.' },
+  avoid: { label: 'Avoid', text: 'Hostile to your Driver. Not ideal for starting important things.' },
+};
+
+// ---------- Learn pages ----------
+
+export const LEARN = {
+  hubTitle: 'Learn Lo Shu numerology',
+  hubIntro: 'Plain explanations of every part of a Lo Shu reading: the grid, the nine numbers, the eight lines and the core numbers. Each page uses the same rules as the Navank calculator.',
+  grid: {
+    title: 'What is the Lo Shu grid?',
+    desc: 'The Lo Shu grid explained: its origin, the fixed 4-9-2 / 3-5-7 / 8-1-6 layout, how to plot a date of birth and how to read present, repeated and missing numbers.',
+    body: [
+      'The Lo Shu is a 3×3 magic square from ancient China. According to legend it appeared as a pattern of dots on the shell of a turtle that rose from the Luo river. The numbers 1 to 9 sit in fixed places, and every row, column and diagonal adds up to 15.',
+      'In numerology the square becomes a map of a person. Each cell stands for one number and the qualities it carries. Plotting the digits of a date of birth into the cells shows which qualities are present, which are repeated and which are missing.',
+      'To make the grid, write the date as DD/MM/YYYY and place every non-zero digit in its cell. Zeros are ignored. If a digit appears twice, write it twice. In the Indian method the Conductor number, the Kua number and, for dates with two non-zero digits, the Driver number are added as well.',
+      'A reading then looks at four things: which numbers are present and how often, which are missing, which of the eight lines (three rows, three columns, two diagonals) are complete, and how the five elements are balanced across the grid.',
+    ],
+  },
+  numbers: {
+    title: 'Number {n} in the Lo Shu grid',
+    desc: 'Meaning of number {n} in the Lo Shu grid: {keywords}. What it means once, twice, three or four times, and remedies when {n} is missing.',
+  },
+  planes: {
+    title: '{name} in the Lo Shu grid ({cells})',
+    desc: 'What the {name} ({cells}) means in a Lo Shu grid when it is complete, partial or empty.',
+  },
+  driver: {
+    title: 'Driver number (Mulank) 1 to 9',
+    desc: 'How to calculate the Driver number (Mulank) from the day of birth, and what each Driver number from 1 to 9 means.',
+    body: ['The Driver number, called Mulank in Hindi, comes from the day of birth alone. Add the digits of the day until one digit remains: a person born on the 29th has 2 + 9 = 11, then 1 + 1 = 2. It describes day-to-day nature: instincts, habits and how a person comes across.'],
+  },
+  conductor: {
+    title: 'Conductor number (Bhagyank) 1 to 9',
+    desc: 'How to calculate the Conductor number (Bhagyank, life path) from the full date of birth, and what each number means.',
+    body: ['The Conductor number, called Bhagyank, uses every digit of the full date of birth. For 16/08/1990: 1 + 6 + 0 + 8 + 1 + 9 + 9 + 0 = 34, then 3 + 4 = 7. It describes the direction of life: the lessons, the suitable paths and the challenge to overcome.'],
+  },
+  kua: {
+    title: 'Kua number and lucky directions',
+    desc: 'How to calculate your Kua number for men and women, why the Chinese solar year starts at Li Chun, and the four lucky and four unlucky directions for each Kua.',
+    body: [
+      'The Kua number comes from Feng Shui. It is based on the year of birth, counted from Li Chun, the start of spring in the Chinese solar calendar, which falls on 3, 4 or 5 February. Anyone born before Li Chun uses the previous year.',
+      'Reduce the solar year to one digit. For men, subtract it from 11; for women, add 4. Reduce again if needed. There is no Kua 5: men take 2 and women take 8 instead.',
+      'Kua numbers 1, 3, 4 and 9 form the East group; 2, 6, 7 and 8 form the West group. Each Kua has four favourable directions and four unfavourable ones.',
+    ],
+  },
+  name: {
+    title: 'Name number with the Chaldean chart',
+    desc: 'The Chaldean letter chart, how to calculate a name number, and the meaning of compound numbers 10 to 52.',
+    body: [
+      'Chaldean numerology gives each letter a value from 1 to 8. No letter carries 9, which was treated as sacred. Add the values for every letter of the name you are known by, read the compound total, then reduce it to one digit.',
+      'The name is read separately from the Lo Shu grid. The grid shows what you were born with; the name shows how you present it. A name is considered well matched when its number is friendly to the Driver and Conductor.',
+    ],
+  },
+  year: {
+    title: 'Personal year number',
+    desc: 'How to calculate your personal year number and what each year of the nine-year cycle brings.',
+    body: ['Add the day and month of birth to the current calendar year and reduce to one digit. The result, from 1 to 9, is the theme of that year within a repeating nine-year cycle.'],
+  },
+  cta: 'Make your own Lo Shu grid',
+  related: 'Related',
+  back: 'All topics',
+};
+
+export const ELEMENT_NAMES = { Water: 'Water', Wood: 'Wood', Fire: 'Fire', Earth: 'Earth', Metal: 'Metal' };
+export const PLANET_NAMES = { Sun: 'Sun', Moon: 'Moon', Jupiter: 'Jupiter', Rahu: 'Rahu', Mercury: 'Mercury', Venus: 'Venus', Ketu: 'Ketu', Saturn: 'Saturn', Mars: 'Mars' };

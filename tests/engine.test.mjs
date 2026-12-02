@@ -99,6 +99,59 @@ t('flags', () => {
   assert.ok(r.flags.karmic.some((k) => k.where === 'driver' && k.n === 19));
 });
 
+t('master number found mid-chain (day 29)', () => {
+  const f = E.flags({ driver: E.driver(29), conductor: E.conductor(29, 1, 1990) }, null);
+  assert.ok(f.master.some((m) => m.where === 'driver' && m.n === 11));
+});
+
+t('kua matches the two-digit year formulas for 1900-2099', () => {
+  for (let y = 1900; y <= 2099; y++) for (const g of ['male', 'female']) {
+    const x = E.reduce(E.digitSum(y % 100));
+    let k = y < 2000 ? (g === 'male' ? 10 - x : 5 + x) : (g === 'male' ? 9 - x : 6 + x);
+    k = k <= 0 ? k + 9 : E.reduce(k);
+    if (k === 5) k = g === 'male' ? 2 : 8;
+    assert.equal(E.kua(15, 6, y, g).value, k, `${y} ${g}`);
+  }
+});
+
+t('Li Chun matches published times (Beijing) within 10 minutes', () => {
+  // published: 2021-02-03 22:59, 2024-02-04 16:27, 2025-02-03 22:10 (UTC+8)
+  const pub = { 2021: [3, 22 * 60 + 59], 2024: [4, 16 * 60 + 27], 2025: [3, 22 * 60 + 10] };
+  for (const [y, [d, mins]] of Object.entries(pub)) {
+    const lc = E.liChunLocal(Number(y), 480);
+    const [hh, mm] = lc.time.split(':').map(Number);
+    assert.equal(lc.d, d);
+    assert.ok(Math.abs(hh * 60 + mm - mins) <= 10, `${y} ${lc.time}`);
+  }
+});
+
+t('kua on the Li Chun day respects the before/after choice', () => {
+  const after = E.kua(4, 2, 2024, 'male', 'after');
+  const before = E.kua(4, 2, 2024, 'male', 'before');
+  assert.equal(after.onCusp, true);
+  assert.equal(after.solarYear, 2024);
+  assert.equal(before.solarYear, 2023);
+  assert.notEqual(after.value, before.value);
+  assert.equal(E.kua(3, 2, 2021, 'male').onCusp, true); // 2021 Li Chun fell on 3 Feb
+});
+
+t('calendar ratings and compatibility', () => {
+  const cal = E.monthCalendar(2026, 12, { d: 16, m: 8, driver: 7 });
+  assert.equal(cal.days.length, 31);
+  assert.equal(cal.firstWeekday, 2); // 1 Dec 2026 is a Tuesday
+  const a = E.compute({ name: 'A', d: 16, m: 8, y: 1990, gender: 'male' });
+  const b = E.compute({ name: 'B', d: 5, m: 3, y: 1992, gender: 'female' });
+  const c = E.compatibility(a, b);
+  assert.ok(c.score >= 0 && c.score <= 100);
+  assert.deepEqual(c.aGets, [2, 3, 5]);
+});
+
+t('name suggestions only return improvements', () => {
+  const r = E.nameSuggestions('Abhishek Kumar Singh', 7, 7);
+  assert.ok(r.suggestions.length > 0);
+  assert.ok(r.suggestions.every((s) => s.score > r.base.score));
+});
+
 t('invalid dates rejected', () => {
   assert.equal(E.isValidDate(31, 2, 2000), false);
   assert.equal(E.isValidDate(29, 2, 2000), true);

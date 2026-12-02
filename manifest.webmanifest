@@ -1,0 +1,16 @@
+{
+  "name": "Navank: Lo Shu Grid Calculator",
+  "short_name": "Navank",
+  "description": "Complete Lo Shu grid numerology readings with every calculation shown.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#075e4b",
+  "theme_color": "#075e4b",
+  "lang": "en",
+  "icons": [
+    { "src": "assets/icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "assets/icons/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "assets/icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

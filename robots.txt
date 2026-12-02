@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://abhi1628.github.io/navank/sitemap.xml

@@ -99,21 +99,65 @@ export function conductor(d, m, y) {
   return { value: chain.at(-1), chain, digits: digits.filter((x) => x !== 0), total };
 }
 
-// Kua uses the Chinese solar year, which starts at Li Chun (around 4 February).
-export function kua(d, m, y, gender) {
-  if (gender !== 'male' && gender !== 'female') return null;
-  const beforeLiChun = m === 1 || (m === 2 && d < 4);
-  const solarYear = beforeLiChun ? y - 1 : y;
+// ---------- Li Chun (start of the Chinese solar year) ----------
+// Apparent solar longitude, low-precision method (Meeus ch. 25), good to ~0.01°,
+// i.e. about 15 minutes in the time of the solar term.
+function sunLongitude(ms) {
+  const jd = ms / 86400000 + 2440587.5;
+  const T = (jd - 2451545) / 36525;
+  const rad = Math.PI / 180;
+  const L0 = 280.46646 + 36000.76983 * T + 0.0003032 * T * T;
+  const M = (357.52911 + 35999.05029 * T - 0.0001537 * T * T) * rad;
+  const C = (1.914602 - 0.004817 * T - 0.000014 * T * T) * Math.sin(M)
+    + (0.019993 - 0.000101 * T) * Math.sin(2 * M) + 0.000289 * Math.sin(3 * M);
+  const omega = (125.04 - 1934.136 * T) * rad;
+  const lambda = L0 + C - 0.00569 - 0.00478 * Math.sin(omega);
+  return ((lambda % 360) + 360) % 360;
+}
+
+// Moment (UTC milliseconds) when the Sun reaches 315°, early February.
+export function liChun(year) {
+  let lo = Date.UTC(year, 0, 30), hi = Date.UTC(year, 1, 8);
+  const f = (t) => ((sunLongitude(t) - 315 + 540) % 360) - 180;
+  for (let i = 0; i < 60; i++) {
+    const mid = (lo + hi) / 2;
+    if (f(mid) < 0) lo = mid; else hi = mid;
+  }
+  return Math.round((lo + hi) / 2);
+}
+
+// Li Chun as a local calendar date and clock time (default India, UTC+5:30).
+export function liChunLocal(year, offsetMin = 330) {
+  const t = new Date(liChun(year) + offsetMin * 60000);
+  return {
+    d: t.getUTCDate(), m: t.getUTCMonth() + 1,
+    time: `${String(t.getUTCHours()).padStart(2, '0')}:${String(t.getUTCMinutes()).padStart(2, '0')}`,
+  };
+}
+
+function kuaFromYear(solarYear, gender) {
   const yr = reduce(digitSum(solarYear));
-  let raw = gender === 'male' ? 11 - yr : 4 + yr;
+  const raw = gender === 'male' ? 11 - yr : 4 + yr;
   let value = reduce(raw);
   let fromFive = false;
   if (value === 5) {
     fromFive = true;
     value = gender === 'male' ? 2 : 8;
   }
-  const nearCusp = m === 2 && d >= 3 && d <= 5;
-  return { value, solarYear, yearReduced: yr, raw, fromFive, adjusted: beforeLiChun, nearCusp, gender };
+  return { value, yearReduced: yr, raw, fromFive };
+}
+
+// Kua uses the Chinese solar year, which starts at Li Chun (3, 4 or 5 February).
+// On the Li Chun day itself the result depends on birth time: `cusp` is 'before' or 'after'.
+export function kua(d, m, y, gender, cusp = 'after') {
+  if (gender !== 'male' && gender !== 'female') return null;
+  const lc = liChunLocal(y);
+  const onCusp = m === lc.m && d === lc.d;
+  const before = m < lc.m || (m === lc.m && d < lc.d) || (onCusp && cusp === 'before');
+  const solarYear = before ? y - 1 : y;
+  const res = kuaFromYear(solarYear, gender);
+  const other = onCusp ? kuaFromYear(before ? y : y - 1, gender).value : null;
+  return { ...res, solarYear, adjusted: before, onCusp, cusp: onCusp ? cusp : null, liChun: lc, otherValue: other, gender };
 }
 
 // ---------- the grid ----------
@@ -236,16 +280,11 @@ export function personalMonth(py, month) {
 // ---------- special numbers ----------
 
 export function flags(core, name) {
-  const karmic = [];
-  if (KARMIC_DEBT.includes(core.driver.chain[0])) karmic.push({ where: 'driver', n: core.driver.chain[0] });
-  core.conductor.chain.forEach((n) => KARMIC_DEBT.includes(n) && karmic.push({ where: 'conductor', n }));
-  if (name) name.chain.forEach((n) => KARMIC_DEBT.includes(n) && karmic.push({ where: 'name', n }));
-
-  const master = [];
-  if (MASTER.includes(core.driver.chain[0])) master.push({ where: 'driver', n: core.driver.chain[0] });
-  core.conductor.chain.forEach((n) => MASTER.includes(n) && master.push({ where: 'conductor', n }));
-  if (name) name.chain.forEach((n) => MASTER.includes(n) && master.push({ where: 'name', n }));
-  return { karmic, master };
+  // Every step of each chain is checked, so a day of 29 (29 › 11 › 2) shows Master 11.
+  const chains = [['driver', core.driver.chain], ['conductor', core.conductor.chain]];
+  if (name) chains.push(['name', name.chain]);
+  const find = (set) => chains.flatMap(([where, chain]) => chain.filter((n) => set.includes(n)).map((n) => ({ where, n })));
+  return { karmic: find(KARMIC_DEBT), master: find(MASTER) };
 }
 
 // Any number (phone, house, vehicle): total of its digits.
@@ -259,14 +298,14 @@ export function numberCheck(str) {
 
 // ---------- everything at once ----------
 
-export function compute({ name, d, m, y, gender, method = 'vedic', year = new Date().getFullYear() }) {
+export function compute({ name, d, m, y, gender, method = 'vedic', cusp = 'after', year = new Date().getFullYear() }) {
   if (!isValidDate(d, m, y)) throw new Error('invalid-date');
-  const core = { driver: driver(d), conductor: conductor(d, m, y), kua: kua(d, m, y, gender) };
+  const core = { driver: driver(d), conductor: conductor(d, m, y), kua: kua(d, m, y, gender, cusp) };
   const grid = buildGrid({ d, m, y }, core, method);
   const nm = nameNumber(name);
   const py = [0, 1, 2].map((i) => ({ year: year + i, ...personalYear(d, m, year + i) }));
   return {
-    input: { name, d, m, y, gender, method, year },
+    input: { name, d, m, y, gender, method, cusp, year },
     core,
     grid,
     planes: analysePlanes(grid.counts),
@@ -282,4 +321,125 @@ export function compute({ name, d, m, y, gender, method = 'vedic', year = new Da
     personalYears: py,
     months: Array.from({ length: 12 }, (_, i) => ({ month: i + 1, value: personalMonth(py[0].value, i + 1) })),
   };
+}
+
+// ---------- scoring helpers ----------
+
+export const VERDICT_SCORE = { friendly: 2, same: 2, supportive: 1, neutral: 0, mixed: 0, strained: -1, opposed: -2 };
+const vs = (a, b) => VERDICT_SCORE[relation(a, b).verdict];
+
+// ---------- lucky dates ----------
+// A date is rated by how its day number (day reduced) and its full total
+// (all digits of the date reduced) relate to the person's Driver.
+export function rateDate(day, month, year, driverValue) {
+  const dayNum = reduce(day);
+  const total = reduce(digitSum(day) + digitSum(month) + digitSum(year));
+  const score = vs(dayNum, driverValue) + vs(total, driverValue);
+  const rating = score >= 3 ? 'best' : score >= 1 ? 'good' : score <= -2 ? 'avoid' : 'neutral';
+  return { dayNum, total, score, rating };
+}
+
+export function monthCalendar(year, month, person) {
+  const days = new Date(Date.UTC(year, month, 0)).getUTCDate();
+  const firstWeekday = new Date(Date.UTC(year, month - 1, 1)).getUTCDay(); // 0 = Sunday
+  const py = personalYear(person.d, person.m, year).value;
+  const pm = personalMonth(py, month);
+  return {
+    year, month, firstWeekday, personalYear: py, personalMonth: pm,
+    days: Array.from({ length: days }, (_, i) => ({
+      day: i + 1,
+      personalDay: reduce(pm + i + 1),
+      ...rateDate(i + 1, month, year, person.driver),
+    })),
+  };
+}
+
+// ---------- two-person compatibility ----------
+
+export function compatibility(a, b) {
+  const A = a.core, B = b.core;
+  const pairs = [
+    { id: 'driver', a: A.driver.value, b: B.driver.value },
+    { id: 'conductor', a: A.conductor.value, b: B.conductor.value },
+    { id: 'aDriverBConductor', a: A.driver.value, b: B.conductor.value },
+    { id: 'bDriverAConductor', a: B.driver.value, b: A.conductor.value },
+  ].map((p) => ({ ...p, ...relation(p.a, p.b) }));
+  // Driver pair counts double: it is the day-to-day chemistry.
+  const weights = [2, 1, 1, 1];
+  const raw = pairs.reduce((s, p, i) => s + VERDICT_SCORE[p.verdict] * weights[i], 0);
+  const score = Math.round(((raw + 10) / 20) * 100); // -10..10 -> 0..100
+  const level = score >= 75 ? 'strong' : score >= 60 ? 'good' : score >= 45 ? 'workable' : score >= 30 ? 'effort' : 'hard';
+
+  const ca = a.grid.counts, cb = b.grid.counts;
+  const all = [1, 2, 3, 4, 5, 6, 7, 8, 9];
+  const combined = Object.fromEntries(all.map((n) => [n, ca[n] + cb[n]]));
+  const aGets = all.filter((n) => !ca[n] && cb[n]);
+  const bGets = all.filter((n) => ca[n] && !cb[n]);
+  const neither = all.filter((n) => !ca[n] && !cb[n]);
+  const pa = analysePlanes(ca), pb = analysePlanes(cb), pc = analysePlanes(combined);
+  const newLines = pc.filter((p, i) => p.status === 'full' && pa[i].status !== 'full' && pb[i].status !== 'full').map((p) => p.id);
+  return { pairs, score, level, combined, aGets, bGets, neither, newLines };
+}
+
+// ---------- name spelling suggestions ----------
+
+const VOWELS = new Set(['A', 'E', 'I', 'O', 'U']);
+// Cheiro's compounds read as fortunate / cautionary.
+export const COMPOUND_GOOD = [10, 14, 15, 19, 21, 23, 24, 27, 32, 33, 36, 37, 41, 42, 45, 46, 50];
+export const COMPOUND_CAUTION = [12, 16, 18, 22, 26, 28, 29, 35, 38, 43, 44, 47, 52];
+
+function spellingEdits(word) {
+  const w = word.toUpperCase();
+  const out = new Set();
+  for (let i = 0; i < w.length; i++) {
+    const ch = w[i];
+    // double a letter (not a third copy)
+    if (w[i + 1] !== ch && w[i - 1] !== ch && ch !== 'H' && w[i + 1] !== 'H' && 'AEIOULMNRST'.includes(ch)) out.add(w.slice(0, i + 1) + ch + w.slice(i + 1));
+    // drop one letter of a doubled pair
+    if (w[i + 1] === ch) out.add(w.slice(0, i) + w.slice(i + 1));
+    // add an H after a consonant (Bharat / Bhaarat style transliterations)
+    if (!VOWELS.has(ch) && ch !== 'H' && w[i + 1] !== 'H' && 'BDGJKT'.includes(ch)) out.add(w.slice(0, i + 1) + 'H' + w.slice(i + 1));
+    // drop an H that follows a consonant
+    if (ch === 'H' && i > 0 && !VOWELS.has(w[i - 1])) out.add(w.slice(0, i) + w.slice(i + 1));
+  }
+  const swaps = [['EE', 'I'], ['I', 'EE'], ['OO', 'U'], ['U', 'OO'], ['W', 'V'], ['V', 'W'], ['Y', 'I'], ['I', 'Y'], ['C', 'K'], ['AA', 'A'], ['A', 'AA']];
+  for (const [from, to] of swaps) {
+    let idx = w.indexOf(from);
+    while (idx !== -1) {
+      out.add(w.slice(0, idx) + to + w.slice(idx + from.length));
+      idx = w.indexOf(from, idx + 1);
+    }
+  }
+  if (!VOWELS.has(w.at(-1))) out.add(w + 'A');
+  if (w.endsWith('A') && w.length > 3) out.add(w.slice(0, -1));
+  out.delete(w);
+  return [...out].filter((x) => x.length >= 2);
+}
+
+const titleCase = (s) => s.charAt(0) + s.slice(1).toLowerCase();
+
+export function scoreName(fullName, driverValue, conductorValue) {
+  const nm = nameNumber(fullName);
+  if (!nm) return null;
+  const tone = nm.compound && COMPOUND_GOOD.includes(nm.compound) ? 1 : nm.compound && COMPOUND_CAUTION.includes(nm.compound) ? -2 : 0;
+  const score = vs(nm.value, driverValue) + vs(nm.value, conductorValue) + tone;
+  return { nm, score, tone };
+}
+
+export function nameSuggestions(fullName, driverValue, conductorValue, wordIndex = 0, limit = 8) {
+  const words = (fullName || '').trim().split(/\s+/).filter(Boolean);
+  if (!words.length || !words[wordIndex] || !/^[A-Za-z]+$/.test(words[wordIndex])) return null;
+  const base = scoreName(fullName, driverValue, conductorValue);
+  const seen = new Set();
+  const list = [];
+  for (const edit of spellingEdits(words[wordIndex])) {
+    const variantWord = titleCase(edit);
+    const variant = words.map((w, i) => (i === wordIndex ? variantWord : w)).join(' ');
+    if (seen.has(variant)) continue;
+    seen.add(variant);
+    const r = scoreName(variant, driverValue, conductorValue);
+    if (r && r.score > base.score) list.push({ name: variant, word: variantWord, ...r });
+  }
+  list.sort((a, b) => b.score - a.score || a.word.length - b.word.length);
+  return { base, words, wordIndex, suggestions: list.slice(0, limit) };
 }
