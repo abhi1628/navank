@@ -1,9 +1,9 @@
 // Navank service worker: works offline after the first visit.
 // Change VERSION whenever you upload new files so visitors get the update.
-const VERSION = 'navank-v2';
+const VERSION = 'navank-v4';
 const CORE = [
   './', 'index.html', 'copyright.html', 'manifest.webmanifest',
-  'assets/css/style.css', 'assets/js/app.js', 'assets/js/engine.js', 'assets/js/content.js', 'assets/js/content.hi.js', 'assets/js/i18n.js',
+  'assets/css/style.css?v=4', 'assets/js/app.js?v=4', 'assets/js/engine.js?v=4', 'assets/js/content.js?v=4', 'assets/js/content.hi.js?v=4', 'assets/js/i18n.js?v=4',
   'assets/fonts/marcellus-latin-400-normal.woff2', 'assets/fonts/hanken-grotesk-latin-wght-normal.woff2',
   'assets/favicon.svg', 'assets/icons/icon-192.png',
 ];
