@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Navank: Lo Shu Grid Calculator with full numerology reading</title>
+  <meta name="description" content="Enter a date of birth and get a complete Lo Shu grid reading: Driver, Conductor, Kua and Name numbers, planes, missing numbers with remedies, elements, directions and the years ahead. Every calculation is shown.">
+  <meta property="og:title" content="Navank: Lo Shu Grid Calculator">
+  <meta property="og:description" content="A complete Lo Shu grid reading with every calculation shown. Runs in your browser; nothing is uploaded.">
+  <meta property="og:type" content="website">
+  <meta name="theme-color" content="#15302A">
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+  <link rel="preload" href="assets/fonts/marcellus-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="assets/fonts/hanken-grotesk-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="assets/css/style.css">
+  <script>
+    try {
+      const t = localStorage.getItem('navank-theme') || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+      document.documentElement.dataset.theme = t;
+    } catch (e) {}
+  </script>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+
+  <header class="masthead">
+    <a class="brand" href="./" aria-label="Navank home">
+      <svg class="seal" viewBox="0 0 32 32" aria-hidden="true"><rect x="1.5" y="1.5" width="29" height="29" rx="3" fill="none" stroke="currentColor" stroke-width="2"/><g fill="currentColor"><circle cx="9" cy="9" r="2"/><circle cx="16" cy="9" r="2"/><circle cx="23" cy="9" r="2"/><circle cx="9" cy="16" r="2"/><circle cx="16" cy="16" r="3"/><circle cx="23" cy="16" r="2"/><circle cx="9" cy="23" r="2"/><circle cx="16" cy="23" r="2"/><circle cx="23" cy="23" r="2"/></g></svg>
+      <span>Navank</span>
+    </a>
+    <nav class="masthead-nav" aria-label="Site">
+      <a href="#method" data-nav="method">How it's calculated</a>
+      <button class="theme-toggle" type="button" aria-label="Switch to dark theme" title="Switch theme">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 9 9 7 7 0 0 1-9-9z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>
+      </button>
+    </nav>
+  </header>
+
+  <main id="main">
+    <!-- Landing / form -->
+    <section class="intro" id="intro" aria-labelledby="intro-title">
+      <div class="intro-copy">
+        <h1 id="intro-title">Your birth date, read through the Lo Shu square</h1>
+        <p class="lede">A full reading of the grid: core numbers, the eight lines, what is strong, what is missing and what to do about it. Every step of the arithmetic is shown, so you can check it by hand.</p>
+
+        <form class="reading-form" id="reading-form" novalidate>
+          <div class="field">
+            <label for="f-name">Full name</label>
+            <input id="f-name" name="name" type="text" autocomplete="name" placeholder="The name you are known by" spellcheck="false">
+            <p class="hint">Used for the Name number. Optional, but the reading is richer with it.</p>
+          </div>
+
+          <fieldset class="field">
+            <legend>Date of birth</legend>
+            <div class="dob" role="group">
+              <input id="f-d" name="d" inputmode="numeric" maxlength="2" placeholder="DD" aria-label="Day" autocomplete="bday-day">
+              <span aria-hidden="true">/</span>
+              <input id="f-m" name="m" inputmode="numeric" maxlength="2" placeholder="MM" aria-label="Month" autocomplete="bday-month">
+              <span aria-hidden="true">/</span>
+              <input id="f-y" name="y" inputmode="numeric" maxlength="4" placeholder="YYYY" aria-label="Year" autocomplete="bday-year">
+            </div>
+            <p class="error" id="dob-error" role="alert" hidden></p>
+          </fieldset>
+
+          <fieldset class="field">
+            <legend>Kua is calculated as</legend>
+            <div class="segmented">
+              <input type="radio" id="g-m" name="gender" value="male"><label for="g-m">Male</label>
+              <input type="radio" id="g-f" name="gender" value="female"><label for="g-f">Female</label>
+              <input type="radio" id="g-n" name="gender" value="" checked><label for="g-n">Skip Kua</label>
+            </div>
+            <p class="hint">The traditional Kua formula differs for men and women. Skipping it leaves Kua out of the grid and the directions section.</p>
+          </fieldset>
+
+          <button class="primary" type="submit">Read the grid</button>
+          <p class="privacy">Calculated in your browser. Nothing you type is sent anywhere.</p>
+        </form>
+      </div>
+
+      <figure class="intro-grid" aria-label="Lo Shu grid preview">
+        <div class="grid grid--live" id="live-grid"></div>
+        <figcaption id="live-caption">The Lo Shu square. Every row, column and diagonal adds up to 15. Type a date and its digits will settle into their places.</figcaption>
+      </figure>
+    </section>
+
+    <section class="steps" aria-labelledby="steps-title">
+      <h2 id="steps-title">How a reading is built</h2>
+      <ol>
+        <li><strong>Plot the date.</strong> Each non-zero digit of the date of birth goes into its fixed place on the square. Repeated digits stack up; absent digits leave a gap.</li>
+        <li><strong>Add the core numbers.</strong> In Indian practice the Conductor, the Kua and, for two-digit dates, the Driver are added too. You can switch this off to see the date alone.</li>
+        <li><strong>Read the pattern.</strong> Complete lines, single numbers, repetitions and gaps each have a meaning. Gaps come with traditional remedies.</li>
+      </ol>
+    </section>
+
+    <!-- Report -->
+    <section class="report" id="report" hidden aria-live="polite"></section>
+
+    <section class="method" id="method" aria-labelledby="method-title">
+      <h2 id="method-title">How it's calculated</h2>
+      <div class="method-body">
+        <dl>
+          <dt>Driver (Mulank)</dt><dd>The day of birth reduced to one digit. 29 becomes 2 + 9 = 11, then 1 + 1 = 2.</dd>
+          <dt>Conductor (Bhagyank)</dt><dd>Every digit of the full date added together, then reduced. The intermediate totals are kept so master and karmic numbers can be spotted.</dd>
+          <dt>Kua</dt><dd>From the Chinese solar year, which begins at Li Chun around 4 February; January and early February births use the previous year. Men: 11 minus the reduced year. Women: 4 plus the reduced year. A result of 5 becomes 2 for men and 8 for women.</dd>
+          <dt>Name number</dt><dd>Chaldean letter values (no letter is 9). The whole name is totalled, the compound number (10 to 52) is read as in Cheiro's system, and the total is reduced to one digit. Use the name you are known by.</dd>
+          <dt>The grid</dt><dd>Zeros are ignored. Indian method: date digits plus Conductor and Kua, plus Driver when the day has two non-zero digits (so not for 1 to 9, 10, 20 or 30, where the Driver is already in the date). Classical method: date digits only.</dd>
+          <dt>Friendly and hostile numbers</dt><dd>Each number's ruling planet follows the natural friendships of Vedic astrology. A pair is called friendly only when both planets regard each other as friends.</dd>
+          <dt>Personal year</dt><dd>Day + month of birth + the calendar year, reduced. The cycle is read on the calendar year, as is usual in Indian practice.</dd>
+          <dt>Directions and elements</dt><dd>From the Later Heaven arrangement of the trigrams, the standard used in Feng Shui and Vastu-influenced Lo Shu work.</dd>
+        </dl>
+        <p class="disclaimer">Numerology is a traditional interpretive system, not a science. Navank keeps the arithmetic exact and the readings faithful to the tradition. It is not a substitute for medical, financial or legal advice.</p>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <p>Navank. Readings are generated entirely on your device.</p>
+  </footer>
+
+  <script type="module" src="assets/js/app.js"></script>
+</body>
+</html>
