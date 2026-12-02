@@ -1,7 +1,7 @@
-import * as E from './engine.js';
-import * as EN from './content.js';
-import * as HI from './content.hi.js';
-import { makeT, METHOD } from './i18n.js';
+import * as E from './engine.js?v=4';
+import * as EN from './content.js?v=4';
+import * as HI from './content.hi.js?v=4';
+import { makeT, METHOD } from './i18n.js?v=4';
 
 const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => [...el.querySelectorAll(s)];

@@ -1,5 +1,5 @@
 // Navank — Hindi reading content. Mirrors content.js; data that is not text is reused.
-import * as EN from './content.js';
+import * as EN from './content.js?v=4';
 
 const NUM_HI = {
   1: {
